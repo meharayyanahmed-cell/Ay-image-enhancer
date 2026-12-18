@@ -4,21 +4,95 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AY Image Enhancer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 520px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+    }
+    h1 { font-size: 1.6rem; margin-bottom: 6px; }
+    .sub { color: #94a3b8; font-size: 0.95rem; margin-bottom: 20px; }
+    .upload-box {
+      border: 2px dashed #475569;
+      border-radius: 12px;
+      padding: 18px;
+      text-align: center;
+      margin-bottom: 16px;
+      background: #0f172a;
+    }
+    input[type="file"] { width: 100%; color: #cbd5e1; font-size: 0.9rem; }
+    button {
+      width: 100%;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 10px;
+      background: #3b82f6;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #2563eb; }
+    .preview-wrap { margin-top: 18px; text-align: center; }
+    canvas {
+      width: 100%;
+      max-width: 100%;
+      border-radius: 12px;
+      background: #0f172a;
+      display: none;
+    }
+    .download-btn {
+      display: none;
+      margin-top: 14px;
+      text-align: center;
+      text-decoration: none;
+      padding: 11px 16px;
+      border-radius: 10px;
+      background: #16a34a;
+      color: #fff;
+      font-weight: 600;
+    }
+    footer {
+      margin-top: 24px;
+      color: #94a3b8;
+      font-size: 0.88rem;
+      text-align: center;
+    }
+  </style>
 </head>
 <body>
-  <h1>AY Image Enhancer</h1>
-  <p>Free Image Enhancer — Upscale your image to 1080p</p>
+  <main class="card">
+    <h1>AY Image Enhancer</h1>
+    <p class="sub">Upscale images up to 1080p in your browser &amp; download.</p>
 
-  <input type="file" id="imageInput" accept="image/*">
-  <br><br>
+    <div class="upload-box">
+      <input type="file" id="imageInput" accept="image/*">
+    </div>
 
-  <button onclick="enhanceImage()">Enhance to 1080p</button>
+    <button type="button" onclick="enhanceImage()">Enhance to 1080p</button>
 
-  <br><br>
-  <canvas id="canvas" style="max-width:100%;"></canvas>
+    <div class="preview-wrap">
+      <canvas id="canvas"></canvas>
+      <a id="download" class="download-btn" download="enhanced-1080p.png">Download Enhanced Image</a>
+    </div>
+  </main>
 
-  <br><br>
-  <a id="download" style="display:none;">Download Enhanced Image</a>
+  <footer>Site created by Muhammad Ayan Ahmed</footer>
 
   <script>
     function enhanceImage() {
@@ -26,32 +100,36 @@
       const canvas = document.getElementById("canvas");
       const download = document.getElementById("download");
 
-      if (!input.files[0]) {
-        alert("Please select an image first.");
+      if (!input.files || !input.files[0]) {
+        alert("Please choose an image first.");
         return;
       }
 
-      const img = new Image();
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const maxSide = 1920;
+          const maxHeight = 1080;
+          const scale = Math.min(maxSide / img.width, maxHeight / img.height, 4);
+          const targetW = Math.max(1, Math.round(img.width * scale));
+          const targetH = Math.max(1, Math.round(img.height * scale));
 
-      img.onload = function () {
-        const scale = 1080 / Math.max(img.width, img.height);
+          canvas.width = targetW;
+          canvas.height = targetH;
 
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(img, 0, 0, targetW, targetH);
 
-        const ctx = canvas.getContext("2d");
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = "high";
-
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-        download.href = canvas.toDataURL("image/jpeg", 0.95);
-        download.download = "AY-enhanced-1080p.jpg";
-        download.textContent = "Download Enhanced Image";
-        download.style.display = "inline-block";
+          canvas.style.display = "block";
+          download.href = canvas.toDataURL("image/png");
+          download.style.display = "block";
+        };
+        img.src = e.target.result;
       };
-
-      img.src = URL.createObjectURL(input.files[0]);
+      reader.readAsDataURL(input.files[0]);
     }
   </script>
 </body>
